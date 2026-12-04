@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QAbstractItemView,
 )
-from PySide6.QtCore import Signal, QThread, Qt, QPoint
-from PySide6.QtGui import QCloseEvent, QCursor
+from PySide6.QtCore import Signal, QThread, Qt, QPoint, QUrl
+from PySide6.QtGui import QCloseEvent, QCursor, QDesktopServices
 from Worker import Worker
 from DownloadItem import DownloadItem
 import yt_dlp.version
@@ -160,7 +160,7 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         folder_path = self.txtSavePath.text()
         if len(folder_path) == 0:
             folder_path = os.getcwd()
-        os.system(f"start {folder_path}")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(folder_path))
 
     def openOptionDialog(self):
         self.optionDialog = Ui_OptionFunc(self, self.config)
