@@ -1,9 +1,10 @@
 import json
 import os
+from AppPath import get_app_dir
 
 
 class Config:
-    CONFIG_FILENAME = "ytdlpqt.json"
+    CONFIG_FILENAME = str(get_app_dir() / "ytdlpqt.json")
     DEFAULT_DICT = {
         "default_output_filename_template": "%(title)s.%(ext)s",
         "columns_state": None,

@@ -11,8 +11,8 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QAbstractItemView,
 )
-from PySide6.QtCore import Signal, QThread, Qt, QPoint
-from PySide6.QtGui import QCloseEvent, QCursor
+from PySide6.QtCore import Signal, QThread, Qt, QPoint, QUrl
+from PySide6.QtGui import QCloseEvent, QCursor, QDesktopServices
 from Worker import Worker
 from DownloadItem import DownloadItem
 import yt_dlp.version
@@ -21,7 +21,7 @@ from OptionsDialog_func import Ui_OptionFunc
 import base64
 import shutil
 import sys
-from pathlib import Path
+from AppPath import get_app_dir
 
 
 class Ui_MainFunc(QMainWindow, Ui_MainUi):
@@ -99,6 +99,7 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         self.UrlSended.connect(self.worker.getInfo)
         self.worker.logger.log.connect(self.onLog)
         self.worker.ReDraw.connect(self.reDrawTable)
+        self.worker.DownloadFinished.connect(self.onDownloadFinished)
         self.Download.connect(self.worker.doDownload)
 
         self.worker.moveToThread(self.thBackground)
@@ -130,10 +131,20 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
             self.txtSavePath.setText(path)
 
     def requestDownload(self):
+        self.setDownloadButtonsEnabled(False)
         self.Download.emit(self.model._data, self.txtSavePath.text(), False)
 
     def requestDownloadMp3(self):
+        self.setDownloadButtonsEnabled(False)
         self.Download.emit(self.model._data, self.txtSavePath.text(), True)
+
+    def setDownloadButtonsEnabled(self, enabled: bool):
+        # 下載中停用下載按鈕，避免重複按下時把同一批項目再排一次
+        self.btnDownload.setEnabled(enabled)
+        self.btnDownloadMp3.setEnabled(enabled)
+
+    def onDownloadFinished(self):
+        self.setDownloadButtonsEnabled(True)
 
     def AddData(self, item: DownloadItem):
         row = self.model.rowCount()
@@ -160,17 +171,11 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         folder_path = self.txtSavePath.text()
         if len(folder_path) == 0:
             folder_path = os.getcwd()
-        os.system(f"start {folder_path}")
+        QDesktopServices.openUrl(QUrl.fromLocalFile(folder_path))
 
     def openOptionDialog(self):
         self.optionDialog = Ui_OptionFunc(self, self.config)
         self.optionDialog.show()
-
-    def get_app_dir(self):
-        """取得程式執行檔所在的絕對路徑"""
-        if getattr(sys, 'frozen', False):
-            return Path(sys.executable).parent
-        return Path(__file__).parent
 
     def is_tool_available(self, name):
         """檢查特定工具是否存在於程式目錄或 PATH"""
@@ -180,7 +185,7 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
 
         # 2. 檢查程式當前目錄
         ext = ".exe" if sys.platform == "win32" else ""
-        local_path = self.get_app_dir() / f"{name}{ext}"
+        local_path = get_app_dir() / f"{name}{ext}"
         return local_path.exists()
 
     def check_dependencies(self):

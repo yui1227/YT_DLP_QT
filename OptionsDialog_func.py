@@ -2,6 +2,7 @@ from OptionsDialog_ui import Ui_OptionDialog
 from PySide6.QtWidgets import QMainWindow, QApplication
 from Config import Config
 from os import path
+from AppPath import get_app_dir
 
 
 class Ui_OptionFunc(QMainWindow, Ui_OptionDialog):
@@ -12,7 +13,7 @@ class Ui_OptionFunc(QMainWindow, Ui_OptionDialog):
         self.config = config
         self.videolist = ["avc1", "vp09", "av01"]
         self.audiolist = ["mp4a", "opus"]
-        self.stylesheet_path = "styles.qss"
+        self.stylesheet_path = str(get_app_dir() / "styles.qss")
 
         self.cmbPreferVideo.addItems(self.videolist)
         self.cmbPreferAudio.addItems(self.audiolist)

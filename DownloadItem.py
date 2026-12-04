@@ -37,7 +37,8 @@ class DownloadItem:
                 filesize = f"""~{format_bytes(format_info["filesize_approx"])}"""
             else:
                 filesize = ""
-            fps = int(format_info.get("fps"))
+            fps = format_info.get("fps")
+            fps = "" if fps is None else int(fps)
             ext = format_info.get("ext")
             vcodec = format_info.get("vcodec")
             format_note = format_info.get("format_note", "")

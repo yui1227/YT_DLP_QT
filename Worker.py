@@ -9,6 +9,7 @@ from Config import Config
 class Worker(QObject):
     SendResult = Signal(DownloadItem)
     ReDraw = Signal(int)
+    DownloadFinished = Signal()
 
     def __init__(self, parent=None, config: Config = None):
         super(Worker, self).__init__(parent)
@@ -88,6 +89,13 @@ class Worker(QObject):
             self.SendResult.emit(data)
 
     def doDownload(self, infos: list[DownloadItem], downloadPath: str, isMp3: bool = False):
+        try:
+            self._doDownload(infos, downloadPath, isMp3)
+        finally:
+            # 通知主視窗恢復下載按鈕
+            self.DownloadFinished.emit()
+
+    def _doDownload(self, infos: list[DownloadItem], downloadPath: str, isMp3: bool):
         for item in infos:
             if item.Status == "下載完成":
                 continue
@@ -100,6 +108,15 @@ class Worker(QObject):
                 format_str = item.SelectedVideoFormat
             elif item.SelectedAudioFormat != "僅影片":
                 format_str = item.SelectedAudioFormat
+            elif isMp3:
+                # 下載 MP3 時會覆寫 format，不受格式選擇影響
+                format_str = None
+            else:
+                self.logger.error(
+                    f"「{item.Title}」的影片格式為「僅音訊」且音訊格式為「僅影片」，"
+                    "沒有可下載的內容，已跳過，請重新選擇格式。"
+                )
+                continue
             hook = YTDLPQtHook(item, infos.index(item))
             def func(row): return self.ReDraw.emit(row)
             hook.ReDraw.connect(func)
@@ -121,6 +138,14 @@ class Worker(QObject):
                                               "preferredquality": "5"}]
             if item.IsLive:
                 options["live_from_start"] = True
-            with yt_dlp.YoutubeDL(options) as ydl:
-                ydl.download([item.Url])
+            try:
+                with yt_dlp.YoutubeDL(options) as ydl:
+                    retcode = ydl.download([item.Url])
+            except Exception as e:
+                self.logger.error(f"「{item.Title}」下載失敗：{e}")
+                retcode = 1
+            # 下載中斷或後處理失敗時，狀態可能停在「下載中」，改成「錯誤」讓之後可以重試
+            if retcode != 0 or item.Status != "下載完成":
+                item.Status = "錯誤"
+                self.ReDraw.emit(infos.index(item))
             hook.ReDraw.disconnect(func)
