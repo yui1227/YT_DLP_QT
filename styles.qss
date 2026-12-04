@@ -335,12 +335,12 @@ QComboBox {
 }
 
 /* 表格內的編輯器（輸出檔名）
-   列高只有約 30px，沿用上面 QLineEdit 的大 padding 會被壓扁 */
+   列高只有約 30px，沿用上面 QLineEdit 的大 padding 會被壓扁；字級和表格一致 */
 QTableView QLineEdit {
     background: #ffffff;
     color: #2c3e50;
     padding: 0px 6px;
-    font-size: 12pt;
+    font-size: 18pt;
 }
 
 /* 選擇格式對話框（底色不另外設定，和主視窗一樣使用系統視窗底色） */
