@@ -57,6 +57,10 @@ class Worker(QObject):
         }
         with yt_dlp.YoutubeDL(options) as ydl:
             info = ydl.extract_info(url, download=False)
+            # 分析失敗（影片不存在、需要登入等）時 extract_info 會回傳 None，
+            # yt-dlp 已經把錯誤訊息寫進 log，這裡直接結束
+            if info is None:
+                return
             info_dict: dict = ydl.sanitize_info(info)
         if "entries" in info_dict:
             for entry in info_dict["entries"]:
