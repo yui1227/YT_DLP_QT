@@ -89,7 +89,7 @@ class Worker(QObject):
 
     def doDownload(self, infos: list[DownloadItem], downloadPath: str, isMp3: bool = False):
         for item in infos:
-            if item.Status == "下載完成":
+            if item.Status in ("下載完成", "下載中"):
                 continue
             if (
                 item.SelectedVideoFormat != "僅音訊"
