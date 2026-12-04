@@ -1,3 +1,4 @@
+import html
 from PySide6.QtCore import Signal, QObject
 
 
@@ -15,18 +16,18 @@ class Logger(QObject):
             pass
         else:
             self.log.emit(
-                f"""<span style='color:{self.color_dict["info"]}'>{msg}</span>"""
+                f"""<span style='color:{self.color_dict["info"]}'>{html.escape(msg)}</span>"""
             )
 
     def info(self, msg):
-        self.log.emit(f"""<span style='color:{self.color_dict["info"]}'>{msg}</span>""")
+        self.log.emit(f"""<span style='color:{self.color_dict["info"]}'>{html.escape(msg)}</span>""")
 
     def warning(self, msg):
         self.log.emit(
-            f"""<span style='color:{self.color_dict["warning"]}'>{msg}</span>"""
+            f"""<span style='color:{self.color_dict["warning"]}'>{html.escape(msg)}</span>"""
         )
 
     def error(self, msg):
         self.log.emit(
-            f"""<span style='color:{self.color_dict["error"]}'>{msg}</span>"""
+            f"""<span style='color:{self.color_dict["error"]}'>{html.escape(msg)}</span>"""
         )
