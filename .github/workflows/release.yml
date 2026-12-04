@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch: # 讓 update-ytdlp.yml 自動更新後可以觸發打包
 
 jobs:
   build_and_release:
@@ -39,6 +40,14 @@ jobs:
           }
           echo "NEW_VERSION=$newVersion" >> $env:GITHUB_OUTPUT
 
+      - name: Get commit message
+        id: commit_msg
+        run: |
+          $msg = git log -1 --pretty=%B
+          "MESSAGE<<EOF" >> $env:GITHUB_OUTPUT
+          $msg >> $env:GITHUB_OUTPUT
+          "EOF" >> $env:GITHUB_OUTPUT
+
       - name: Build with PyInstaller
         run: |
           uv run pyinstaller main.py -i ./resources/frog_icon_removed_bg.ico -w -F -n YT_DLP_QT
@@ -60,7 +69,7 @@ jobs:
           tag_name: ${{ steps.get_version.outputs.NEW_VERSION }}
           release_name: Release ${{ steps.get_version.outputs.NEW_VERSION }}
           body: |
-            ${{ github.event.head_commit.message }}
+            ${{ steps.commit_msg.outputs.MESSAGE }}
           draft: false
           prerelease: false
 
