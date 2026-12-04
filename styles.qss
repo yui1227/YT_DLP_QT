@@ -90,6 +90,13 @@ QPushButton#btnDownloadMp3:hover
     background: #b86d00;
 }
 
+/* 下載中停用的下載按鈕 */
+QPushButton#btnDownload:disabled,
+QPushButton#btnDownloadMp3:disabled {
+    background: #7f8c8d;
+    color: #bdc3c7;
+}
+
 /* QPushButton#btnAnalysis:pressed,
 QPushButton#btnDownload:pressed,
 QPushButton#btnDownloadMp3:pressed  {

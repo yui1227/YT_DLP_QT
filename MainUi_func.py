@@ -99,6 +99,7 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         self.UrlSended.connect(self.worker.getInfo)
         self.worker.logger.log.connect(self.onLog)
         self.worker.ReDraw.connect(self.reDrawTable)
+        self.worker.DownloadFinished.connect(self.onDownloadFinished)
         self.Download.connect(self.worker.doDownload)
 
         self.worker.moveToThread(self.thBackground)
@@ -130,10 +131,20 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
             self.txtSavePath.setText(path)
 
     def requestDownload(self):
+        self.setDownloadButtonsEnabled(False)
         self.Download.emit(self.model._data, self.txtSavePath.text(), False)
 
     def requestDownloadMp3(self):
+        self.setDownloadButtonsEnabled(False)
         self.Download.emit(self.model._data, self.txtSavePath.text(), True)
+
+    def setDownloadButtonsEnabled(self, enabled: bool):
+        # 下載中停用下載按鈕，避免重複按下時把同一批項目再排一次
+        self.btnDownload.setEnabled(enabled)
+        self.btnDownloadMp3.setEnabled(enabled)
+
+    def onDownloadFinished(self):
+        self.setDownloadButtonsEnabled(True)
 
     def AddData(self, item: DownloadItem):
         row = self.model.rowCount()
