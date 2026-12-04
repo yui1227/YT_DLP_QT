@@ -100,6 +100,15 @@ class Worker(QObject):
                 format_str = item.SelectedVideoFormat
             elif item.SelectedAudioFormat != "僅影片":
                 format_str = item.SelectedAudioFormat
+            elif isMp3:
+                # 下載 MP3 時會覆寫 format，不受格式選擇影響
+                format_str = None
+            else:
+                self.logger.error(
+                    f"「{item.Title}」的影片格式為「僅音訊」且音訊格式為「僅影片」，"
+                    "沒有可下載的內容，已跳過，請重新選擇格式。"
+                )
+                continue
             hook = YTDLPQtHook(item, infos.index(item))
             def func(row): return self.ReDraw.emit(row)
             hook.ReDraw.connect(func)
