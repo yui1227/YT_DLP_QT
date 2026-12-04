@@ -16,7 +16,6 @@ from PySide6.QtGui import QCloseEvent, QCursor, QDesktopServices
 from Worker import Worker
 from DownloadItem import DownloadItem
 import yt_dlp.version
-import os
 from OptionsDialog_func import Ui_OptionFunc
 import base64
 import shutil
@@ -132,11 +131,11 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
 
     def requestDownload(self):
         self.setDownloadButtonsEnabled(False)
-        self.Download.emit(self.model._data, self.txtSavePath.text(), False)
+        self.Download.emit(self.model._data, self.getDownloadPath(), False)
 
     def requestDownloadMp3(self):
         self.setDownloadButtonsEnabled(False)
-        self.Download.emit(self.model._data, self.txtSavePath.text(), True)
+        self.Download.emit(self.model._data, self.getDownloadPath(), True)
 
     def setDownloadButtonsEnabled(self, enabled: bool):
         # 下載中停用下載按鈕，避免重複按下時把同一批項目再排一次
@@ -167,10 +166,15 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         self.thBackground.quit()
         return super().closeEvent(event)
 
-    def openDownloadFolder(self):
+    def getDownloadPath(self) -> str:
+        """儲存位置留空時存到程式所在目錄（和提示文字一致），而不是目前的工作目錄"""
         folder_path = self.txtSavePath.text()
         if len(folder_path) == 0:
-            folder_path = os.getcwd()
+            folder_path = str(get_app_dir())
+        return folder_path
+
+    def openDownloadFolder(self):
+        folder_path = self.getDownloadPath()
         QDesktopServices.openUrl(QUrl.fromLocalFile(folder_path))
 
     def openOptionDialog(self):
