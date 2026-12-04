@@ -86,3 +86,41 @@ class DownloadItem:
         self.reverse_vfDict = {v: k for k, v in self.vfDict.items()}
 
         self.reverse_afDict = {v: k for k, v in self.afDict.items()}
+
+        self._build_format_rows()
+
+    @staticmethod
+    def _filesize_text(format_info: dict) -> str:
+        if format_info.get("filesize") is not None:
+            return format_bytes(format_info["filesize"])
+        if format_info.get("filesize_approx") is not None:
+            return f"~{format_bytes(format_info['filesize_approx'])}"
+        return ""
+
+    def _build_format_rows(self):
+        """給格式選擇對話框用的分欄資料：預設選項 [(key, 說明)]、格式列 [(key, [欄位...])]"""
+        self.vfRows = []
+        for f in self.VideoFormat:
+            fps = f.get("fps")
+            self.vfRows.append((f.get("format_id"), [
+                str(f.get("format_id", "")),
+                self._filesize_text(f),
+                "" if fps is None else str(int(fps)),
+                str(f.get("ext", "")),
+                str(f.get("vcodec", "")),
+                str(f.get("format_note", "") or ""),
+            ]))
+        video_ids = {key for key, _ in self.vfRows}
+        self.vfPresets = [(k, v) for k, v in self.vfDict.items() if k not in video_ids]
+
+        self.afRows = []
+        for f in self.AudioFormat:
+            self.afRows.append((f.get("format_id"), [
+                str(f.get("format_id", "")),
+                self._filesize_text(f),
+                str(f.get("ext", "")),
+                str(f.get("acodec", "")),
+                str(f.get("format_note", "") or ""),
+            ]))
+        audio_ids = {key for key, _ in self.afRows}
+        self.afPresets = [(k, v) for k, v in self.afDict.items() if k not in audio_ids]

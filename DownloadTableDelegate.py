@@ -1,26 +1,22 @@
 from PySide6.QtCore import (
-    QModelIndex,
-    QPersistentModelIndex,
-    QSize,
+    QEvent,
     SIGNAL,
     Qt,
 )
 from PySide6.QtWidgets import (
-    QStyleOptionViewItem,
+    QDialog,
     QStyledItemDelegate,
-    QComboBox,
     QLineEdit,
-    QStyleOptionProgressBar,
-    QApplication,
-    QStyle,
-    QProgressBar,
 )
 
-from DownloadListModel import DownloadListModel
 from DownloadItem import DownloadItem
+from FormatDialog import FormatDialog
 
 TITLE, URL, VCODEC, ACODEC, STATUS, PROGRESS, ETA, SPEED, OUTPUT_FILENAME, ISLIVE = range(
     10)
+
+VIDEO_HEADERS = ["格式", "檔案大小", "FPS", "副檔名", "視訊編碼", "備註"]
+AUDIO_HEADERS = ["格式", "檔案大小", "副檔名", "音訊編碼", "備註"]
 
 
 class DownloadTableDelegate(QStyledItemDelegate):
@@ -29,56 +25,57 @@ class DownloadTableDelegate(QStyledItemDelegate):
 
     def commitAndCloseEditor(self, str):
         editor = self.sender()
-        if isinstance(editor, (QComboBox, QLineEdit)):
+        if isinstance(editor, QLineEdit):
             self.emit(SIGNAL("commitData(QWidget*)"), editor)
             self.emit(SIGNAL("closeEditor(QWidget*)"), editor)
 
-    def setModelData(self, editor:QComboBox | QLineEdit, model, index):
-        if index.column() in (VCODEC, ACODEC):
-            model.setData(index, editor.currentText())
-        elif index.column() == OUTPUT_FILENAME:
+    def editorEvent(self, event, model, option, index):
+        # 影片/音訊格式改成雙擊後跳出對話框選擇，不在儲存格裡放下拉選單
+        if (
+            index.column() in (VCODEC, ACODEC)
+            and event.type() == QEvent.Type.MouseButtonDblClick
+        ):
+            self.openFormatDialog(model, index, option.widget)
+            return True
+        return QStyledItemDelegate.editorEvent(self, event, model, option, index)
+
+    def openFormatDialog(self, model, index, parent=None):
+        data: DownloadItem = model._data[index.row()]
+        if index.column() == VCODEC:
+            dialog = FormatDialog(
+                f"選擇影片格式：{data.Title}", VIDEO_HEADERS,
+                data.vfPresets, data.vfRows, data.SelectedVideoFormat, parent)
+        else:
+            dialog = FormatDialog(
+                f"選擇音訊格式：{data.Title}", AUDIO_HEADERS,
+                data.afPresets, data.afRows, data.SelectedAudioFormat, parent)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            key = dialog.selected_key()
+            if key is not None:
+                model.setData(index, key)
+
+    def setModelData(self, editor, model, index):
+        if index.column() == OUTPUT_FILENAME:
             model.setData(index, editor.text())
         else:
             QStyledItemDelegate.setModelData(self, editor, model, index)
 
     def setEditorData(self, editor, index):
-        text = index.model().data(index, Qt.ItemDataRole.DisplayRole)
-        data: DownloadItem = index.model()._data[index.row()]
-        if index.column() == VCODEC:
-            editor.setStyleSheet(
-                "QComboBox QAbstractItemView {min-width: 600px;}")
-            default_item = [
-                f"""{"id":<3}\t{"檔案大小":<10}\t{"fps":<10}\t{"副檔名":<8}\t{"視訊編碼":<20}\t{"備註":<15}"""
-            ]
-            editor.addItems(default_item + list(data.vfDict.values()))
-            disable_item = editor.model().item(0)
-            disable_item.setEnabled(False)
-            editor.setCurrentText(data.vfDict[text])
-        elif index.column() == ACODEC:
-            editor.setStyleSheet(
-                "QComboBox QAbstractItemView {min-width: 800px;}")
-            default_item = [
-                f"""{"id":<3}\t{"檔案大小":<20}\t{"副檔名":<4}\t{"音訊編碼":<20}\t{"備註":<15}"""
-            ]
-            editor.addItems(default_item + list(data.afDict.values()))
-            disable_item = editor.model().item(0)
-            disable_item.setEnabled(False)
-            editor.setCurrentText(data.afDict[text])
-        elif index.column() == OUTPUT_FILENAME:
-            editor.setText(text)
+        if index.column() == OUTPUT_FILENAME:
+            editor.setText(index.model().data(index, Qt.ItemDataRole.DisplayRole))
         else:
             QStyledItemDelegate.setEditorData(self, editor, index)
 
+    def updateEditorGeometry(self, editor, option, index):
+        # 預設會扣掉 QTableView::item 的 padding，列高不夠時編輯器會被壓成一條線，
+        # 改成讓編輯器佔滿整個儲存格
+        if index.column() == OUTPUT_FILENAME:
+            editor.setGeometry(option.rect)
+        else:
+            QStyledItemDelegate.updateEditorGeometry(self, editor, option, index)
+
     def createEditor(self, parent, option, index):
-        if index.column() in (VCODEC, ACODEC):
-            combobox = QComboBox(parent)
-            self.connect(
-                combobox,
-                SIGNAL("currentTextChanged(QString&)"),
-                self.commitAndCloseEditor,
-            )
-            return combobox
-        elif index.column() == OUTPUT_FILENAME:
+        if index.column() == OUTPUT_FILENAME:
             textEditor = QLineEdit(parent)
             self.connect(
                 textEditor,
