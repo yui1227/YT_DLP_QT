@@ -21,7 +21,7 @@ from OptionsDialog_func import Ui_OptionFunc
 import base64
 import shutil
 import sys
-from pathlib import Path
+from AppPath import get_app_dir
 
 
 class Ui_MainFunc(QMainWindow, Ui_MainUi):
@@ -166,12 +166,6 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         self.optionDialog = Ui_OptionFunc(self, self.config)
         self.optionDialog.show()
 
-    def get_app_dir(self):
-        """取得程式執行檔所在的絕對路徑"""
-        if getattr(sys, 'frozen', False):
-            return Path(sys.executable).parent
-        return Path(__file__).parent
-
     def is_tool_available(self, name):
         """檢查特定工具是否存在於程式目錄或 PATH"""
         # 1. 檢查系統 PATH (shutil.which 會自動處理 Windows 的 .exe)
@@ -180,7 +174,7 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
 
         # 2. 檢查程式當前目錄
         ext = ".exe" if sys.platform == "win32" else ""
-        local_path = self.get_app_dir() / f"{name}{ext}"
+        local_path = get_app_dir() / f"{name}{ext}"
         return local_path.exists()
 
     def check_dependencies(self):
