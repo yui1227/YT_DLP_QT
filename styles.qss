@@ -342,3 +342,8 @@ QTableView QLineEdit {
     padding: 0px 6px;
     font-size: 12pt;
 }
+
+/* 選擇格式對話框（底色不另外設定，和主視窗一樣使用系統視窗底色） */
+QDialog#FormatDialog QTableView::item {
+    padding: 4px 10px;
+}

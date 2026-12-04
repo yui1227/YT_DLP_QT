@@ -47,7 +47,8 @@ class DownloadListModel(QAbstractTableModel):
     def flags(self, index):
         if not index.isValid():
             return Qt.ItemFlag.ItemIsEnabled
-        if index.column() in (VCODEC, ACODEC, OUTPUT_FILENAME):
+        # 影片/音訊格式由 DownloadTableDelegate 以對話框選擇，只有輸出檔名直接編輯
+        if index.column() == OUTPUT_FILENAME:
             return Qt.ItemFlag(
                 QAbstractTableModel.flags(
                     self, index) | Qt.ItemFlag.ItemIsEditable
@@ -92,9 +93,9 @@ class DownloadListModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.EditRole:
             item = self._data[index.row()]
             if index.column() == VCODEC:
-                item.SelectedVideoFormat = item.reverse_vfDict[value]
+                item.SelectedVideoFormat = value
             elif index.column() == ACODEC:
-                item.SelectedAudioFormat = item.reverse_afDict[value]
+                item.SelectedAudioFormat = value
             elif index.column() == OUTPUT_FILENAME:
                 item.OutputFileName = value
             self.emit(SIGNAL("dataChanged(QModelIndex,QModelIndex)"),
