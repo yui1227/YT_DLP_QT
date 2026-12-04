@@ -1,0 +1,49 @@
+name: Auto Update yt-dlp
+
+on:
+  schedule:
+    - cron: "17 1 * * *" # 每天台北時間 09:17 檢查一次
+  workflow_dispatch: # 也可以在 Actions 頁面手動執行
+
+permissions:
+  contents: write # push 更新後的 uv.lock
+  actions: write # 觸發 release.yml
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: 3.12
+
+      - name: Upgrade yt-dlp in uv.lock
+        run: uv lock --upgrade-package yt-dlp --upgrade-package yt-dlp-ejs
+
+      - name: Commit and trigger release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet uv.lock; then
+            echo "yt-dlp 已是最新版，不需要更新"
+            exit 0
+          fi
+
+          ver() {
+            python3 -c "import tomllib,sys; d=tomllib.load(open('uv.lock','rb')); print(next(p['version'] for p in d['package'] if p['name']==sys.argv[1]))" "$1"
+          }
+          msg="更新 yt-dlp 至 $(ver yt-dlp)，yt-dlp-ejs 至 $(ver yt-dlp-ejs)"
+          echo "$msg"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add uv.lock
+          git commit -m "$msg"
+          git push
+
+          # 用 GITHUB_TOKEN push 不會觸發 on: push，所以手動觸發打包流程
+          gh workflow run release.yml --ref "${{ github.ref_name }}"
