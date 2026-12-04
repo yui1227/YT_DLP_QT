@@ -333,3 +333,12 @@ QComboBox {
     border: none;
     border-bottom: 2px solid #34495e;
 }
+
+/* 表格內的編輯器（輸出檔名）
+   列高只有約 30px，沿用上面 QLineEdit 的大 padding 會被壓扁 */
+QTableView QLineEdit {
+    background: #ffffff;
+    color: #2c3e50;
+    padding: 0px 6px;
+    font-size: 12pt;
+}

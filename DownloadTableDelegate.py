@@ -69,6 +69,14 @@ class DownloadTableDelegate(QStyledItemDelegate):
         else:
             QStyledItemDelegate.setEditorData(self, editor, index)
 
+    def updateEditorGeometry(self, editor, option, index):
+        # 預設會扣掉 QTableView::item 的 padding，列高不夠時編輯器會被壓成一條線，
+        # 改成讓編輯器佔滿整個儲存格
+        if index.column() in (VCODEC, ACODEC, OUTPUT_FILENAME):
+            editor.setGeometry(option.rect)
+        else:
+            QStyledItemDelegate.updateEditorGeometry(self, editor, option, index)
+
     def createEditor(self, parent, option, index):
         if index.column() in (VCODEC, ACODEC):
             combobox = QComboBox(parent)
