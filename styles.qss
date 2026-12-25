@@ -354,3 +354,25 @@ QTableView QLineEdit {
 QDialog#FormatDialog QTableView::item {
     padding: 4px 10px;
 }
+
+/* 缺少相依程式對話框（底色和主視窗一樣使用系統視窗底色） */
+QDialog#DependencyDialog QLabel {
+    font-size: 14pt;
+}
+
+QDialog#DependencyDialog QProgressBar {
+    background: #ffffff;
+    color: #2c3e50;
+    border: 1px solid #34495e;
+    min-height: 26px;
+    font-size: 12pt;
+    text-align: center;
+}
+
+QDialog#DependencyDialog QProgressBar::chunk {
+    background: #f59201;
+}
+
+QDialog#DependencyDialog QPushButton:disabled {
+    color: #7f8c8d;
+}

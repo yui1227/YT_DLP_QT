@@ -8,10 +8,9 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QTableView,
     QMenu,
-    QMessageBox,
     QAbstractItemView,
 )
-from PySide6.QtCore import Signal, QThread, Qt, QPoint, QUrl
+from PySide6.QtCore import Signal, QThread, Qt, QPoint, QUrl, QTimer
 from PySide6.QtGui import QCloseEvent, QCursor, QDesktopServices
 from Worker import Worker
 from DownloadItem import DownloadItem
@@ -21,6 +20,8 @@ import base64
 import shutil
 import sys
 from AppPath import get_app_dir
+from DependencyDialog import DependencyDialog
+import html
 
 
 class Ui_MainFunc(QMainWindow, Ui_MainUi):
@@ -163,6 +164,11 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         self.config.size = {"width": self.width(), "height": self.height()}
         self.config.output_path = self.txtSavePath.text()
         self.config.save()
+        dialog = getattr(self, "dependencyDialog", None)
+        if dialog is not None and dialog.isDownloading():
+            # 下載相依程式到一半就關閉程式：先取消並等背景執行緒結束，避免結束時當掉
+            dialog.downloader.cancel()
+            dialog.stopThread()
         self.thBackground.quit()
         return super().closeEvent(event)
 
@@ -207,17 +213,9 @@ class Ui_MainFunc(QMainWindow, Ui_MainUi):
         return True
 
     def _show_missing_alert(self, missing_tools):
-        """根據缺少的工具生成警告訊息"""
-        # 建立動態訊息
-        msg_details = ""
-        for tool in missing_tools:
-            url = self.URLS.get(tool, "請搜尋官網下載")
-            msg_details += f"• **{tool.upper()}**: 請至 {url} 下載並放在程式目錄。\n"
-
-        msgBox = QMessageBox()
-        msgBox.setIcon(QMessageBox.Icon.Warning)
-        msgBox.setWindowTitle("缺少的相依程式")
-        msgBox.setText("偵測到系統缺少必要的執行檔，部分功能將受限：")
-        msgBox.setInformativeText(msg_details)
-        msgBox.setStandardButtons(QMessageBox.StandardButton.Ok)
-        msgBox.exec()
+        """缺少相依程式時顯示非 modal 的提示，不擋住主視窗；Windows 上可以直接自動下載"""
+        self.dependencyDialog = DependencyDialog(
+            missing_tools, self.URLS, get_app_dir(), self.is_tool_available, self)
+        self.dependencyDialog.log.connect(lambda text: self.onLog(html.escape(text)))
+        # 等主視窗顯示後再跳出，對話框才會在主視窗前面
+        QTimer.singleShot(0, self.dependencyDialog.show)
