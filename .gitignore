@@ -7,3 +7,5 @@ build/
 dist/
 *.spec
 *.mp3
+*.exe
+*.part
